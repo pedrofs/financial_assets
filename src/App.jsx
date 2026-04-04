@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 
 const CATEGORIES = {
   "br-stocks": { label: "BR Stocks", icon: "📈", color: "#2563eb", lightBg: "#eff6ff", lightBorder: "#bfdbfe", lightText: "#1d4ed8", desc: "Brazilian equities — 20% target" },
@@ -147,9 +147,20 @@ export default function App() {
   const [cat, setCat] = useState("br-stocks");
   const [ticker, setTicker] = useState("BBAS3");
   const [q, setQ] = useState("");
-  const [sb, setSb] = useState(true);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [sb, setSb] = useState(() => window.innerWidth >= 768);
   const [notes, setNotes] = useState(INITIAL_NOTES);
   const [viewAllNotes, setViewAllNotes] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (!mobile) setSb(true);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const totalNotes = useMemo(() => Object.values(notes).reduce((sum, arr) => sum + arr.length, 0), [notes]);
 
@@ -168,9 +179,11 @@ export default function App() {
 
   return (
     <div style={{display:"flex",height:"100vh",background:"#f9fafb",fontFamily:"-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif"}}>
+      {/* Sidebar backdrop */}
+      {sb && isMobile && <div onClick={() => setSb(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:40}} />}
       {/* Sidebar */}
       {sb && (
-        <div style={{width:288,display:"flex",flexDirection:"column",borderRight:"1px solid #e5e7eb",background:"#fff",flexShrink:0,overflow:"hidden"}}>
+        <div style={{width:288,display:"flex",flexDirection:"column",borderRight:"1px solid #e5e7eb",background:"#fff",flexShrink:0,overflow:"hidden",...(isMobile?{position:"fixed",top:0,left:0,bottom:0,zIndex:50,boxShadow:"4px 0 12px rgba(0,0,0,0.1)"}:{})}}>
           <div style={{padding:16,borderBottom:"1px solid #f3f4f6"}}>
             <h1 style={{fontSize:16,fontWeight:700,color:"#111827",margin:0}}>📊 Assets Research</h1>
             <p style={{fontSize:11,color:"#9ca3af",margin:"4px 0 0"}}>Suno Consultoria — Mar 2026</p>
@@ -182,12 +195,12 @@ export default function App() {
           {!q && (
             <div style={{padding:"4px 12px",display:"flex",flexWrap:"wrap",gap:4}}>
               {Object.entries(CATEGORIES).map(([id, c]) => (
-                <button key={id} onClick={() => { pickCat(id); setViewAllNotes(false); }}
+                <button key={id} onClick={() => { pickCat(id); setViewAllNotes(false); if(isMobile) setSb(false); }}
                   style={{fontSize:11,padding:"4px 8px",borderRadius:12,fontWeight:500,border:!viewAllNotes && cat===id?`1px solid ${c.lightBorder}`:"1px solid transparent",background:!viewAllNotes && cat===id?c.lightBg:"#f3f4f6",color:!viewAllNotes && cat===id?c.lightText:"#6b7280",cursor:"pointer",transition:"all 0.15s"}}>
                   {c.icon} {c.label}
                 </button>
               ))}
-              <button onClick={() => setViewAllNotes(true)}
+              <button onClick={() => { setViewAllNotes(true); if(isMobile) setSb(false); }}
                 style={{fontSize:11,padding:"4px 8px",borderRadius:12,fontWeight:500,border:viewAllNotes?"1px solid #fbbf24":"1px solid transparent",background:viewAllNotes?"#fef3c7":"#f3f4f6",color:viewAllNotes?"#92400e":"#6b7280",cursor:"pointer",transition:"all 0.15s"}}>
                 📝 All Notes {totalNotes > 0 && `(${totalNotes})`}
               </button>
@@ -199,7 +212,7 @@ export default function App() {
               const ac = CATEGORIES[a.category];
               const sel = ticker === a.ticker;
               return (
-                <button key={a.ticker} onClick={() => { setTicker(a.ticker); setViewAllNotes(false); }}
+                <button key={a.ticker} onClick={() => { setTicker(a.ticker); setViewAllNotes(false); if(isMobile) setSb(false); }}
                   style={{width:"100%",textAlign:"left",padding:"8px 12px",borderRadius:8,marginBottom:2,border:sel?`1px solid ${ac.lightBorder}`:"1px solid transparent",background:sel?ac.lightBg:"transparent",cursor:"pointer",transition:"all 0.15s",display:"block"}}>
                   <div style={{fontFamily:"monospace",fontSize:13,fontWeight:700,color:sel?ac.lightText:"#374151"}}>{a.ticker}</div>
                   <div style={{fontSize:11,color:"#6b7280",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",marginTop:2}}>{a.title.replace(a.ticker + " - ", "").replace(a.ticker + " — ", "").slice(0, 50)}</div>
